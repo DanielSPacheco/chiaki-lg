@@ -3,7 +3,23 @@
 A native port of [chiaki-ng](https://github.com/streetpea/chiaki-ng) for LG webOS smart TVs.
 Streams PS4/PS5 Remote Play directly to your LG webOS TV.
 
-> **Tested on:** PS5 + webOS 5+. PS4 and webOS 4.x are supported in the code and should work, but have not been directly tested. Please open an issue if you encounter problems on those platforms.
+> **Origin:** fork of [TacticalBill/chiaki-lg](https://github.com/TacticalBill/chiaki-lg), itself a port of [chiaki-ng](https://github.com/streetpea/chiaki-ng). All credit for the webOS port goes to the original authors; this fork only adds the changes listed below.
+
+> **Tested on:** PS5 + webOS 5+ (upstream), and **PS4 + DualShock 4 (Bluetooth) + webOS 10.3.2** (this fork). webOS 4.x is supported in the code but untested.
+
+## Changes in this fork
+
+- **DualShock 4 / DualSense button fix:** Sony pads report physical face-button positions, so Square and Triangle were swapped. They are now mapped correctly.
+- **DualShock 4 L2/R2 fix:** the kernel driver exposes triggers and right stick on different axis pairs depending on the driver; the layout is auto-detected so L2/R2 no longer move the right stick.
+- **Touchpad support:** the pad's touchpad (a separate evdev device) is forwarded with finger position and click, like a real DualShock 4. PS2 classics on PS4 use the left half as Select and the right half as Start.
+- **CI build:** `.github/workflows/build.yml` cross-compiles the `.ipk` on GitHub Actions (no local webOS toolchain needed).
+
+### PS4 notes
+
+- The PS4 base model does not do 1080p or HEVC. Use `"video_width": 1280, "video_height": 720, "video_fps": 60, "video_bitrate": 10000, "video_codec": "h264"`. Requesting 1080p fails with "Nagare did not init".
+- On webOS 10 set `"ss4s_module": "ndl-webos5"` explicitly; `"auto"` can fail to open the video player.
+- Connect the controller **before** pressing Connect: gamepads are scanned once at connection time.
+- Remote Play registration for PS4 needs the PIN and your PSN Account ID (chiaki-ng on a computer can register and export it).
 
 > **AI disclosure:** This project was developed with assistance from [Claude.ai](https://claude.ai), [ChatGPT](https://chat.openai.com), and [Google Gemini](https://gemini.google.com). All generated code was reviewed, tested, and integrated by the project author.
 
@@ -213,7 +229,7 @@ Raw Opus packets from the chiaki-ng audio callback are fed directly to `SS4S_Pla
 
 ### Input pipeline
 
-Gamepad input uses direct Linux evdev reads with `EVIOCGRAB` for exclusive device access, bypassing SDL's joystick subsystem. The evdev reader runs in a dedicated thread and pushes `ChiakiControllerState` updates directly to the chiaki session.
+Gamepad input (and the Sony touchpad node) uses direct Linux evdev reads with `EVIOCGRAB` for exclusive device access, bypassing SDL's joystick subsystem. The evdev reader runs in a dedicated thread and pushes `ChiakiControllerState` updates directly to the chiaki session.
 
 ### webOS version auto-detection
 
